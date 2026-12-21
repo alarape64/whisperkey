@@ -54,6 +54,12 @@ _NUMERIC_LIMITS = {
 }
 
 
+def _matches_default_type(value: object, default: object) -> bool:
+    if isinstance(default, float):
+        return type(value) in (int, float)
+    return type(value) is type(default)
+
+
 @dataclass
 class Config:
     # model
@@ -142,6 +148,10 @@ class Config:
         known = {f.name for f in fields(cls)}
         for key, value in raw.items():
             if key in known and not key.startswith("_"):
+                default = getattr(cfg, key)
+                if not _matches_default_type(value, default):
+                    print(f"[warning] {key} has the wrong type ({value!r}); using default")
+                    continue
                 if key in _NUMERIC_LIMITS and type(value) in (int, float):
                     minimum, maximum = _NUMERIC_LIMITS[key]
                     meets_minimum = value > 0 if minimum is None else value >= minimum

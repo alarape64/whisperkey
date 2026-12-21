@@ -69,6 +69,36 @@ def test_wrong_type_does_not_discard_other_settings(config_cls, tmp_path):
     assert config_cls.load().language == "fr"
 
 
+def test_wrong_types_warn_and_keep_defaults(config_cls, tmp_path, capsys):
+    values = {
+        "sound_volume": "loud",
+        "beam_size": "5",
+        "language_cycle": "en",
+        "hotkey": None,
+    }
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(values), encoding="utf-8")
+
+    settings = config_cls.load()
+
+    defaults = config_cls()
+    output = capsys.readouterr().out
+    for key in values:
+        assert getattr(settings, key) == getattr(defaults, key)
+        assert f"[warning] {key}" in output
+
+
+def test_integer_is_valid_for_float_but_boolean_is_not_integer(config_cls, tmp_path, capsys):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"sound_volume": 1, "beam_size": True}), encoding="utf-8")
+
+    settings = config_cls.load()
+
+    assert settings.sound_volume == 1
+    assert settings.beam_size == config_cls().beam_size
+    assert "[warning] beam_size" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize(
     ("key", "value"),
     [
